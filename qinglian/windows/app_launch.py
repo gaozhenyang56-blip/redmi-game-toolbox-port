@@ -32,6 +32,7 @@ def package_hint(path):
     return None
 
 _SCRIPT=r'''
+$env:PSModulePath=Join-Path $PSHOME Modules
 $ErrorActionPreference='Stop';[Console]::OutputEncoding=[System.Text.UTF8Encoding]::new($false)
 $name=$env:QINGLIAN_APP_PACKAGE
 if($name -notin @('OpenAI.Codex','OpenAI.ChatGPT-Desktop','OpenAI.ChatGPT')){throw 'Package rejected'}

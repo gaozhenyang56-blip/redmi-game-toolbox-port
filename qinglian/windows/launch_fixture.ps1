@@ -2,6 +2,7 @@
 param([ValidateSet('install','remove')][string]$Mode)
 $ErrorActionPreference='Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:QINGLIAN_CI_WINDOWS -ne '1') {throw 'CI only'}
+$env:PSModulePath=Join-Path $PSHOME Modules
 Import-Module Microsoft.PowerShell.Security
 $root=$env:QINGLIAN_FIXTURE_ROOT;$name=$env:QINGLIAN_FIXTURE_NAME
 if (!$root -or $name -notmatch '^Qinglian\.LaunchFixture[0-9a-f]{12}$') {throw 'Invalid fixture scope'}
