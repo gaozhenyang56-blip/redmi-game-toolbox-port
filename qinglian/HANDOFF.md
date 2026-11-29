@@ -1,3 +1,11 @@
+# Windows preview9 已修复授权后 S-NETWORK 并推送（2026-11-29，北京时间）
+
+用户反馈 preview8 启用浏览器直连、同意 UAC 后 S-NETWORK。真实 Windows 诊断 46095018149 复现 WinINet 刷新改写 AutoDetect，旧全字典比较误判代理被其他软件修改。修复后 46095232285 真实注册表切换/恢复及已发布引擎启动通过；仅兼容正常 AutoDetect 镜像变化，地址/PAC/启用/绕行等仍检查，真实外部配置保留。新增安全固定启动错误码，并把 TUN 后验证错误归回 VERIFY。
+
+preview9 已发布并推送（代码110ce2b，公开main74d6db4）。46095381475 最终完整成功，包含新增打包后浏览器模式真实注册表/同守护恢复/包内引擎启动回归，以及原 Windows 全套平台、协议、GUI、IPv4/IPv6、真实 CDN 四路计量、更新、安装/卸载。46231259813 原面板导入与完整 CDN 下载的大小/SHA256/资源校验成功，未重启服务器或改账号节点。首次临时高性能 HY2 profile 分配未通过，原代码复测全部通过，未跳过门禁。公开各端最终 CI 成功。
+
+用户操作：关于→检查更新，断开后下载并重启；重新连接 TUN。浏览器直连保持原方案，需完全退出 Codex 后用“为 TUN 浏览器直连启动”。用户本机复测待确认，不夸大已现场验收。下一 Windows 版本至少preview10；原 Android/Ubuntu 版本不变。详见 [verification/WINDOWS_SNETWORK_20261129.md](verification/WINDOWS_SNETWORK_20261129.md)。
+
 # Windows preview8 已发布并通过面板推送（2026-11-28，北京时间）
 
 用户要求为 Windows Codex 侧边浏览器自动抓 PID 直连，并授权开发和推送。现已发布 `qinglian-windows-v1.0.0-preview8`，安装版/免安装版均支持原程序更新器；46093062948 完整 Windows 验收成功，46093598448 已从官方 Release 导入原面板并验证真实 CDN 完整 ZIP 的大小/SHA256/资源哈希。维护发布源码 b7f4a6a，公开 main e4f7891（四端 CI 全绿）。服务器程序/节点/账号/原界面发布配置保留；不需要重新部署 x-ui。

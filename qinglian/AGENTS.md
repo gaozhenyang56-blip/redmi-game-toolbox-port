@@ -60,3 +60,5 @@ Windows后台统计与更新轮询必须独立于前台working锁，不得阻挡
 Android22已发布原签名。WS冷启动验证单次15秒，仅1字节可恢复失败最多重试一次，复用核心和会话；对照不重试、稳态短预算/取消/严格TLS保持。失败码只用固定类别，不把H-VERIFY当作已证实UDP限制。用户移动现场需安装22复测，勿宣称已恢复。
 
 Windows preview8 已正式发布并推送，下一版至少 preview9。用户明确授权可选 Codex 侧边浏览器直连：固定本地 PAC 保留 OpenAI 代理，TUN 按完整四元组/PID/用户/WindowsApps 映像和父进程精确本地 PAC 启动参数放行普通网页，不是全放行同名进程。默认关，TUN 就绪后切换系统代理并保留原恢复守护；PAC 加载前及未匹配进程继续代理，恢复按钮须立即关闭直连 socket 且不能被迟到的启动覆盖。保留 ECH/TLS/沙箱、无浏览记录上传；引擎固定 Go1.23.12 和 browser_pins.py 摘要，改 Go 产品代码必须重算并通过 Windows 可复现哈希验证。只推程序更新、需断开并由用户确认重启，不能把程序代码塞进 UI 热配置。详情见最新 HANDOFF 和 WINDOWS_BROWSER_PID_20261128。
+
+Windows 最新正式预发布为 preview9，下一版至少 preview10。WinINet 刷新可能异步归一化 AutoDetect，代理所有权/恢复检查不得再对该镜像字段做严格原始字典相等；启用、地址、PAC、绕行仍严格保护外部配置。Windows 本地启动错误须固定分类，不透传原始异常/URL，也不把 TUN/代理切换全部误报 S-NETWORK。打包后的浏览器模式真实注册表切换/恢复与包内引擎启动测试是发布门禁之一，保持 CI 不接管默认全局路由。详见最新 HANDOFF 和 WINDOWS_SNETWORK_20261129。
