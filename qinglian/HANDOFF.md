@@ -1,3 +1,11 @@
+# Windows preview10 已修复 WindowsApps Codex 直连启动并推送（2026-11-29，北京时间）
+
+用户确认选择 WindowsApps 商店版 Codex；旧启动器直接 Popen 受保护 EXE 且隐藏 OSError，出现“操作失败，请检查连接”。未取得本机原始 WinError，不能宣称具体拒绝码已证实。现按固定包名查询当前用户已注册应用，通过 Windows IApplicationActivationManager 启动当前版本并传递原 PAC/禁用QUIC参数；普通EXE处理PyInstaller DLL目录干扰。失败显示固定 B-* 分类及数值码。无WindowsApps权限修改、无浏览器提权、无TLS/ECH/沙箱放宽。
+
+维护产品07a3a13及测试修正bde905a，公开main9f67ee0。快速Windows注册MSIX真实激活及参数/PID验证46233379431通过；完整发布46233616386成功，包含新增打包后真实注册应用启动及原全套PID/TUN/平台/五协议/GUI/生产CDN四路4MiB/更新/安装/卸载验收。首轮旧提示文字断言失败已修正后重跑，未跳过检查。公开Desktop46233598799与Android/面板46233598833最终成功。
+
+原面板推送46234131061成功，manifest为1.0.0-preview10，严格CDN完整下载大小/SHA256/资源哈希通过。关于→检查更新，断开后下载并确认重启，再连接TUN；完全退出旧Codex，然后“为TUN浏览器直连启动”，原选择路径可保留，自动定位当前注册版本。实际用户本机仍需复试。下一Windows版本至少preview11。文件、摘要与边界见[verification/WINDOWS_STORE_LAUNCH_20261129.md](verification/WINDOWS_STORE_LAUNCH_20261129.md)。
+
 # Windows preview9 已修复授权后 S-NETWORK 并推送（2026-11-29，北京时间）
 
 用户反馈 preview8 启用浏览器直连、同意 UAC 后 S-NETWORK。真实 Windows 诊断 46095018149 复现 WinINet 刷新改写 AutoDetect，旧全字典比较误判代理被其他软件修改。修复后 46095232285 真实注册表切换/恢复及已发布引擎启动通过；仅兼容正常 AutoDetect 镜像变化，地址/PAC/启用/绕行等仍检查，真实外部配置保留。新增安全固定启动错误码，并把 TUN 后验证错误归回 VERIFY。
