@@ -20,7 +20,7 @@ for folder in [app,app/'releases',release]:folder.chmod(0o755)
 for file in release.rglob('*'):file.chmod(0o755 if file.is_dir() else 0o644)
 runtime=app/'node';runtime.mkdir(exist_ok=True)
 with tarfile.open(p/'node.tar.xz','r:xz') as t:
- member=next(m for m in t.getmembers() if m.name.endswith('/bin/node'));raw=t.extractfile(member).read();(runtime/'node').write_bytes(raw);(runtime/'node').chmod(0o755)
+ member=next(m for m in t.getmembers() if m.name.endswith('/bin/node'));raw=t.extractfile(member).read();nextnode=runtime/'node.next';nextnode.write_bytes(raw);nextnode.chmod(0o755);os.replace(nextnode,runtime/'node')
 subprocess.run([str(runtime/'node'),'--check',str(release/'server.cjs')],check=True,capture_output=True)
 unit=pathlib.Path('/etc/systemd/system/tingyu-music.service');oldunit=unit.read_bytes() if unit.exists() else None
 current=app/'current';oldtarget=str(current.resolve()) if current.exists() else None
@@ -67,7 +67,11 @@ except Exception:
  raise
 '''
 with connection() as c:
- with c.open_sftp() as s:
-  for name,local in [('payload.enc','qinglian/music-deploy/payload.enc'),('envelope.json','qinglian/music-deploy/envelope.json'),('node.tar.xz',os.environ['TINGYU_NODE_ARCHIVE']),('x-ui',os.environ['TINGYU_XUI_BINARY'])]:
-   s.put(local,'/var/lib/tingyu-deploy/'+name);s.chmod('/var/lib/tingyu-deploy/'+name,0o600)
- print(json.dumps(remote_json(c,script,timeout=240)))
+ if os.environ.get('TINGYU_EXISTING_TRANSFER')!='1':
+  with c.open_sftp() as s:
+   for name,local in [('payload.enc','qinglian/music-deploy/payload.enc'),('envelope.json','qinglian/music-deploy/envelope.json'),('node.tar.xz',os.environ['TINGYU_NODE_ARCHIVE']),('x-ui',os.environ['TINGYU_XUI_BINARY'])]:
+    s.put(local,'/var/lib/tingyu-deploy/'+name);s.chmod('/var/lib/tingyu-deploy/'+name,0o600)
+ # Error details are restricted to exception type and errno; no source or credentials.
+ wrapped='try:\n'+''.join(' '+line+'\n' for line in script.splitlines())+'except Exception as e:\n print(json.dumps({"deployed":False,"errorType":type(e).__name__,"errno":getattr(e,"errno",None)}))\n'
+ result=remote_json(c,wrapped,timeout=240);print(json.dumps(result))
+ if not result.get('deployed'):raise SystemExit(1)
