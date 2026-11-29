@@ -1,3 +1,7 @@
+try:
+ import wonderlab
+except ImportError:
+ wonderlab=None
 import hashlib,hmac,ipaddress,json,secrets,time,threading
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
@@ -29,6 +33,7 @@ class Handler(BaseHTTPRequestHandler):
    jar=SimpleCookie(self.headers.get('Cookie',''));token=jar['server_hub_session'].value;stamp,nonce,version,sig=token.split('.');now=time.time();assert 0<=now-int(stamp)<=2592000;auth=self.obj('auth.json');assert hmac.compare_digest(version,auth['hash'][:16]);expected=hmac.new((DATA/'session-key').read_bytes(),('.'.join([stamp,nonce,version])).encode(),hashlib.sha256).hexdigest();return hmac.compare_digest(sig,expected)
   except Exception:return False
  def do_GET(self):
+  if wonderlab is not None and self.route().startswith('/wonderlab/'):return wonderlab.handle_get(self)
   if self.path.split('?',1)[0]=='/panel':
    self.send_response(308);self.send_header('Location','/panel/');self.send_header('Content-Length','0');self.end_headers();return
   path=self.route()
@@ -42,6 +47,7 @@ class Handler(BaseHTTPRequestHandler):
    except (OSError,ValueError):return self.reply(503,{'error':'等待首次采集'})
   return self.reply(404,{'error':'页面不存在'})
  def do_POST(self):
+  if wonderlab is not None and self.route().startswith('/wonderlab/'):return wonderlab.handle_post(self)
   origin=self.headers.get('Origin');host=self.headers.get('Host','')
   if origin and origin not in ('http://'+host,'https://'+host):return self.reply(403,{'error':'请求来源不匹配'})
   if self.route()=='/api/logout':return self.reply(200,{'ok':True},cookie='server_hub_session=; Max-Age=0'+self.cookie_options())
