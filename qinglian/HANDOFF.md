@@ -1,3 +1,13 @@
+# iOS preview1 已交付待证书重签 IPA
+
+用户要求iPhone版、IPA和证书签名教程，确认使用已有签名服务。首版iOS17+原生SwiftUI与Packet Tunnel，独立版本1.0.0-preview1/build1，不改其他三端版本/签名。兼容VMess/VLESS/Trojan/Shadowsocks、保守HY2、规则/全局、原生材质、账号/访客/Keychain、服务器导入与内置原面板。首版边界见ios/README.md；没有任意App分流/代码热更新/激进双HY2/按需自动连接/应用内导出。不得宣称已在用户真机签名或联网。
+
+维护产品3e93e33，完整46318792968成功：Swift和原生核心测试、真实loopback CONNECT与严格TLS、五协议配置、设备/模拟器编译、完整IPA检查及Release。公开产品02cf0bd，原生公开46318798733成功，源码/签名文档/内置补充已同步。原服务器仅通过现有固定SSH读取App bootstrap与公开CA，没有部署服务器或更改账号/节点/配额。
+
+下载：https://github.com/gaozhenyang56-blip/redmi-game-toolbox-port/releases/tag/qinglian-ios-v1.0.0-preview1 ，IPA18,699,233字节，SHA256 ce67f6e6e3408212b47d96bae7c0fc253fec5900eea43b46a685ad6563449040。完整下载/CRC/两个arm64可执行文件和权限/NE扩展/大陆规则/无签名私钥均已复核。公开源码仓库链接原始Release；额外镜像上传401未成功，不得说已镜像发布。
+
+iOS需用户服务方为主App和.PacketTunnel提供同团队、匹配Bundle ID且包含packet-tunnel-provider的两份描述文件，再使用已有.p12签名。只有普通通配符描述文件不够，工具不能补缺失权限；不索取私钥到Git，不生成新的Apple发行证书。ios/SIGNING.md提供服务方和本地macOS流程，resign.py校验证书/到期/能力并保留可执行权限，无AppGroups额外依赖。下一iOS至少preview2/build2；详情verification/IOS_PREVIEW1_CHECKS.md。
+
 # Windows preview10 已修复 WindowsApps Codex 直连启动并推送（2026-11-29，北京时间）
 
 用户确认选择 WindowsApps 商店版 Codex；旧启动器直接 Popen 受保护 EXE 且隐藏 OSError，出现“操作失败，请检查连接”。未取得本机原始 WinError，不能宣称具体拒绝码已证实。现按固定包名查询当前用户已注册应用，通过 Windows IApplicationActivationManager 启动当前版本并传递原 PAC/禁用QUIC参数；普通EXE处理PyInstaller DLL目录干扰。失败显示固定 B-* 分类及数值码。无WindowsApps权限修改、无浏览器提权、无TLS/ECH/沙箱放宽。

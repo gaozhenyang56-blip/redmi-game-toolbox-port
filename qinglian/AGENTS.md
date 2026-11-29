@@ -64,3 +64,5 @@ Windows preview8 已正式发布并推送，下一版至少 preview9。用户明
 Windows 最新正式预发布为 preview9，下一版至少 preview10。WinINet 刷新可能异步归一化 AutoDetect，代理所有权/恢复检查不得再对该镜像字段做严格原始字典相等；启用、地址、PAC、绕行仍严格保护外部配置。Windows 本地启动错误须固定分类，不透传原始异常/URL，也不把 TUN/代理切换全部误报 S-NETWORK。打包后的浏览器模式真实注册表切换/恢复与包内引擎启动测试是发布门禁之一，保持 CI 不接管默认全局路由。详见最新 HANDOFF 和 WINDOWS_SNETWORK_20261129。
 
 Windows 最新正式预发布 preview10 已发布并推送，下一版至少 preview11。WindowsApps 下 Codex/ChatGPT 通过当前用户注册包+AUMID/Windows激活接口启动，不直接 Popen 受保护EXE，不改ACL、不提权浏览器；原PAC参数完整传递，旧安装版本路径应解析当前注册版本。普通EXE需处理冻结程序DLL目录干扰，显示安全固定B-*启动码。打包后真实注册MSIX激活/参数/PID测试与既有全套门禁都须保留，夹具仅CI运行并清理测试包/临时签名证书，不更改用户TLS根信任。见最新HANDOFF与WINDOWS_STORE_LAUNCH_20261129。
+
+iOS preview1/build1已发布待证书重签IPA，下一版至少preview2/build2。独立ios/原生SwiftUI+Packet Tunnel，先读ios/AGENTS.md和README/SIGNING。不是已签名可安装包，不得冒充iPhone真机验收；需同团队主App/扩展匹配描述文件与packet-tunnel-provider能力。保留严格TLS/私有CA范围、Keychain隔离、永久域名告知与原guest额度、代理强制1字节验证、后台续租和停止边界。完整设备/模拟器构建与IPA检查是发布门禁；不启用内存过大的激进/双HY2。原始Release在维护仓库，公开源仓库文档链接它，不得把失败的额外镜像称为成功。见最新HANDOFF和verification/IOS_PREVIEW1_CHECKS.md。
