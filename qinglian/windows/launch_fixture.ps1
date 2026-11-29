@@ -2,14 +2,16 @@
 param([ValidateSet('install','remove')][string]$Mode)
 $ErrorActionPreference='Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:QINGLIAN_CI_WINDOWS -ne '1') {throw 'CI only'}
+Import-Module Microsoft.PowerShell.Security
 $root=$env:QINGLIAN_FIXTURE_ROOT;$name=$env:QINGLIAN_FIXTURE_NAME
 if (!$root -or $name -notmatch '^Qinglian\.LaunchFixture[0-9a-f]{12}$') {throw 'Invalid fixture scope'}
 if ($Mode -eq 'remove') {
  $record=Join-Path $root 'record with spaces.json'
  if(Test-Path $record){$r=Get-Content $record -Raw|ConvertFrom-Json;$p=Get-Process -Id $r.pid -ErrorAction SilentlyContinue;if($p -and $p.ProcessName -eq 'ChatGPT'){$p|Stop-Process -Force}}
- Get-AppxPackage -Name $name -ErrorAction SilentlyContinue|Remove-AppxPackage -ErrorAction Stop
+ try { Get-AppxPackage -Name $name -ErrorAction SilentlyContinue|Remove-AppxPackage -ErrorAction Stop } finally {
  $thumb=Join-Path $root 'thumb.txt'
  if(Test-Path $thumb){$id=(Get-Content $thumb -Raw).Trim();if($id -match '^[0-9A-F]{40}$'){foreach($store in @('Cert:\CurrentUser\My','Cert:\LocalMachine\TrustedPeople')){$cert=Get-Item "$store\$id" -ErrorAction SilentlyContinue;if($cert -and $cert.Subject -eq 'CN=QinglianLaunchFixture'){$cert|Remove-Item}}}}
+ }
  exit 0
 }
 $stage=Join-Path $root 'package';New-Item -ItemType Directory -Force "$stage/app","$stage/Assets"|Out-Null
