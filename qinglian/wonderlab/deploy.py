@@ -16,9 +16,13 @@ with connection() as client:
     assert result.get('ok'), 'Deployment failed'
     print(json.dumps(result))
 
-with urllib.request.urlopen('https://gaozy.tech/panel/wonderlab/api/v1/health', timeout=20) as response:
+def public_request(path):
+    return urllib.request.Request('https://gaozy.tech/panel/wonderlab/' + path,
+                                  headers={'User-Agent': 'WonderLab/1.4.0'})
+
+with urllib.request.urlopen(public_request('api/v1/health'), timeout=20) as response:
     assert json.load(response)['service'] == 'wonderlab-updates'
-with urllib.request.urlopen('https://gaozy.tech/panel/wonderlab/api/v1/public-key', timeout=20) as response:
+with urllib.request.urlopen(public_request('api/v1/public-key'), timeout=20) as response:
     import hashlib
     public = json.load(response)['publicKey']
     assert hashlib.sha256(public.encode()).hexdigest() == result['publicKeySha256']

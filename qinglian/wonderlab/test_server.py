@@ -24,6 +24,8 @@ class Request:
         return self.authenticated
 
     def reply(self, status, body, content_type='application/json'):
+        if content_type == 'application/json':
+            json.dumps(body)
         self.result = status, body
         return self.result
 
@@ -59,14 +61,14 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(request.result[0], 403)
 
     def test_log_required_and_build_monotonic(self):
-        valid = {'version': '1.4.2', 'notes': '更新日志', 'size': 100, 'build': 2026112802}
+        valid = {'version': '1.4.2', 'notes': '更新日志', 'size': 100, 'build': 2026112902}
         self.assertEqual(module.metadata(valid)['notes'], '更新日志')
-        for key, value in [('notes', ''), ('build', 2026112801), ('size', module.LIMIT + 1)]:
+        for key, value in [('notes', ''), ('build', 2026112901), ('size', module.LIMIT + 1)]:
             with self.assertRaises(ValueError):
                 module.metadata(dict(valid, **{key: value}))
 
     def test_chunk_retry_is_idempotent(self):
-        body = json.dumps({'version': '1.4.2', 'notes': '改进连接', 'size': 32, 'build': 2026112802}).encode()
+        body = json.dumps({'version': '1.4.2', 'notes': '改进连接', 'size': 32, 'build': 2026112902}).encode()
         request = Request('/panel/wonderlab/admin/uploads', True, 'https://gaozy.tech', body)
         module.handle_post(request)
         token = request.result[1]['id']
@@ -81,7 +83,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual((module.DATA / 'uploads' / (token + '.part')).stat().st_size, 16)
 
     def test_incomplete_upload_cannot_publish(self):
-        body = json.dumps({'version': '1.4.2', 'notes': '改进连接', 'size': 32, 'build': 2026112802}).encode()
+        body = json.dumps({'version': '1.4.2', 'notes': '改进连接', 'size': 32, 'build': 2026112902}).encode()
         request = Request('/panel/wonderlab/admin/uploads', True, 'https://gaozy.tech', body)
         module.handle_post(request)
         token = request.result[1]['id']

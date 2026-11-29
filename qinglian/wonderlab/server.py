@@ -51,8 +51,8 @@ def metadata(value):
     size = value.get('size')
     if not re.fullmatch(r'[0-9][0-9A-Za-z.+_-]{0,39}', version):
         raise ValueError('版本号格式无效')
-    if type(build) is not int or not 2026112801 < build < 9007199254740991:
-        raise ValueError('构建号应大于 2026112801')
+    if type(build) is not int or not 2026112901 < build < 9007199254740991:
+        raise ValueError('构建号应大于 2026112901')
     if type(size) is not int or not 16 <= size <= LIMIT:
         raise ValueError('更新包最大 512 MiB')
     if not 1 <= len(notes) <= 8000:
@@ -82,7 +82,7 @@ def handle_get(handler):
     if path == '/api/v1/latest':
         active = DATA / 'active.json'
         if not active.exists():
-            return handler.reply(204, b'', 'application/json')
+            return handler.reply(204, b'', 'application/json; charset=utf-8')
         return handler.reply(200, json.loads(active.read_text()))
     match = re.fullmatch(r'/packages/([0-9a-f]{64})\.asar', path)
     if match:

@@ -107,9 +107,34 @@ try:
     health('/panel/wonderlab/admin/state', 401)
     health('/panel/wonderlab/', 200)
     health('/panel/health', 200)
+    if not (DATA / 'active.json').exists():
+        health('/panel/wonderlab/api/v1/latest', 204)
+    private = json.loads(Path('/opt/astrbot/data/config/astrbot_plugin_baidu_curl_config.json').read_text(encoding='utf-8-sig'))
+    def api(method, path, body=None, cookie=None, origin='https://gaozy.tech'):
+        connection = http.client.HTTPConnection('127.0.0.1', 9178, timeout=15)
+        headers = {'Host': 'gaozy.tech', 'Origin': origin, 'Content-Type': 'application/json'}
+        if cookie:
+            headers['Cookie'] = cookie
+        connection.request(method, path, body=json.dumps(body).encode() if body is not None else None, headers=headers)
+        response = connection.getresponse()
+        value = (response.status, dict(response.getheaders()), response.read())
+        connection.close()
+        return value
+    code, headers, _ = api('POST', '/panel/api/login', {'username': private['openlist_user'], 'password': private['openlist_pass']})
+    assert code == 200
+    cookie = headers['Set-Cookie'].split(';')[0]
+    assert api('GET', '/panel/wonderlab/admin/state', cookie=cookie)[0] == 200
+    assert api('POST', '/panel/wonderlab/admin/uploads', {}, cookie, 'https://example.org')[0] == 403
+    code, _, body = api('POST', '/panel/wonderlab/admin/uploads',
+                        {'version': '1.4.1', 'build': 2026112902, 'notes': 'deployment-check', 'size': 32}, cookie)
+    assert code == 201
+    upload_id = json.loads(body)['id']
+    for extension in ('.json', '.part'):
+        (DATA / 'uploads' / (upload_id + extension)).unlink()
     assert all(run('systemctl', 'show', name, '--property=MainPID,ActiveEnterTimestampMonotonic') == old
                for name, old in unit_before.items())
-    print(json.dumps({'ok': True, 'url': 'https://gaozy.tech/panel/wonderlab/',
+    print(json.dumps({'ok': True, 'authenticated_panel_verified': True, 'empty_feed_verified': True,
+                      'url': 'https://gaozy.tech/panel/wonderlab/',
                       'publicKeySha256': hashlib.sha256(public.read_bytes()).hexdigest(), 'backup': str(backup)}))
 except Exception:
     shutil.copy2(backup / 'app.py', app)
