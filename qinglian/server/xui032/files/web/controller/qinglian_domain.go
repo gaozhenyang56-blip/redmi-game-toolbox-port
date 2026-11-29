@@ -60,6 +60,7 @@ func (a *QinglianController) domainTLS() (*tls.Certificate, []*net.IPNet, error)
 // see the original user instead of a loopback reverse proxy.
 func (a *QinglianController) domainHandler(api, panel http.Handler, cdn []*net.IPNet) http.Handler {
 	hub := qServiceHubProxy()
+ music := qMusicProxy()
 	dsh := qDSHProxy()
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host := r.Host
@@ -93,6 +94,7 @@ func (a *QinglianController) domainHandler(api, panel http.Handler, cdn []*net.I
 			request.Header.Del(name)
 		}
 		w.Header().Set("Cache-Control", "private, no-store")
+		if request.URL.Path == "/music" || strings.HasPrefix(request.URL.Path, "/music/") { music.ServeHTTP(w, request); return }
 		if request.URL.Path == "/dsh" || strings.HasPrefix(request.URL.Path, "/dsh/") {
 			dsh.ServeHTTP(w, request)
 			return
@@ -128,4 +130,12 @@ func qServiceHubProxy() http.Handler {
 		http.Error(w, "Service hub temporarily unavailable", http.StatusBadGateway)
 	}
 	return proxy
+}
+
+// The music target is fixed to loopback and inherits domain/SNI enforcement.
+func qMusicProxy() http.Handler {
+ proxy := httputil.NewSingleHostReverseProxy(&url.URL{Scheme:"http", Host:"127.0.0.1:9186"})
+ proxy.Transport = &http.Transport{DialContext: (&net.Dialer{Timeout:5*time.Second,KeepAlive:30*time.Second}).DialContext, ResponseHeaderTimeout:25*time.Second, IdleConnTimeout:60*time.Second, MaxIdleConnsPerHost:8}
+ proxy.ErrorHandler = func(w http.ResponseWriter,r *http.Request,err error){http.Error(w,"Music temporarily unavailable",http.StatusBadGateway)}
+ return proxy
 }

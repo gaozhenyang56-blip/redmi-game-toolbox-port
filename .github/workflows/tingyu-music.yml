@@ -5,7 +5,7 @@ on:
     paths: ['.github/workflows/tingyu-music.yml', 'qinglian/music-deploy/**']
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: qinglian-server-maintenance
   cancel-in-progress: false
@@ -15,20 +15,39 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - run: python3 -m pip install --disable-pip-version-check paramiko==3.5.1
-      - name: Prepare scoped encrypted transfer
+      - name: Prepare pinned Go and current Node 22
+        run: |
+          curl -fsSL https://go.dev/dl/go1.23.12.linux-amd64.tar.gz -o "$RUNNER_TEMP/go.tar.gz"
+          printf '%s  %s\n' "$(cat qinglian/server/github/go-sdk.sha256)" "$RUNNER_TEMP/go.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/go.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/go/bin" >> "$GITHUB_PATH"
+          python3 - <<'PY'
+          import urllib.request,re,hashlib,os
+          from pathlib import Path
+          base='https://nodejs.org/dist/latest-v22.x/'
+          sums=urllib.request.urlopen(base+'SHASUMS256.txt',timeout=30).read().decode()
+          match=re.search(r'^([0-9a-f]{64})\s+(node-v22\.[0-9]+\.[0-9]+-linux-x64.tar.xz)$',sums,re.M)
+          assert match
+          raw=urllib.request.urlopen(base+match[2],timeout=120).read()
+          assert hashlib.sha256(raw).hexdigest()==match[1]
+          Path(os.environ['RUNNER_TEMP'],'node.tar.xz').write_bytes(raw)
+          print('Verified official Node archive:',match[2])
+          PY
+      - name: Build existing gateway with scoped music route
+        run: |
+          git clone --branch 0.3.2 --depth 1 https://github.com/vaxilu/x-ui.git "$RUNNER_TEMP/x-ui"
+          python3 qinglian/server/xui032/apply.py "$RUNNER_TEMP/x-ui"
+          cd "$RUNNER_TEMP/x-ui"
+          go build -trimpath -o "$RUNNER_TEMP/tingyu-x-ui" .
+      - name: Install isolated music service and domain route
         env:
           QINGLIAN_SSH_HOST: ${{ secrets.QINGLIAN_SSH_HOST }}
           QINGLIAN_SSH_PORT: ${{ secrets.QINGLIAN_SSH_PORT }}
           QINGLIAN_SSH_USER: ${{ secrets.QINGLIAN_SSH_USER }}
           QINGLIAN_SSH_PASSWORD: ${{ secrets.QINGLIAN_SSH_PASSWORD }}
-        run: python3 qinglian/music-deploy/prepare.py
-      - name: Record public transport key
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add qinglian/music-deploy/server-public.pem qinglian/music-deploy/readiness.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Record Tingyu public deployment key and readiness"
-            git push
-          fi
+          TINGYU_NODE_ARCHIVE: ${{ runner.temp }}/node.tar.xz
+          TINGYU_XUI_BINARY: ${{ runner.temp }}/tingyu-x-ui
+        run: python3 qinglian/music-deploy/deploy_server.py
