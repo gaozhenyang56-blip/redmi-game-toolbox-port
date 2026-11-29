@@ -20,7 +20,9 @@ jobs:
           sparse-checkout: |
             qinglian/wonderlab
             qinglian/server/github
+            qinglian/server-hub
       - run: python3 -m unittest discover -s qinglian/wonderlab -p test_server.py -v
+      - run: python3 -m unittest discover -s qinglian/server-hub -p test_hub.py -v
       - run: python3 -m pip install --disable-pip-version-check paramiko==3.5.1
       - name: Deploy WonderLab endpoints with existing SSH secrets
         env:
