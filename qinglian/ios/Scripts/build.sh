@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 python3 Scripts/dependencies.py
 mkdir -p Frameworks build/config-tests
-swiftc -swift-version 5 Shared/Models.swift Shared/NodeConfig.swift Tests/main.swift -o build/fixtures
+swiftc -target "$(uname -m)-apple-macos13.0" -swift-version 5 Shared/Models.swift Shared/NodeConfig.swift Tests/main.swift -o build/fixtures
 build/fixtures "$PWD/Resources" "$PWD/build/config-tests"
 export CGO_ENABLED=1
 (cd Core && go test -p 2 -tags with_gvisor,with_quic,with_low_memory -ldflags=-checklinkname=0 ./...)

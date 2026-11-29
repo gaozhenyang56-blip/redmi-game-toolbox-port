@@ -68,7 +68,7 @@ final class PanelAPI {
     private let session: URLSession
     init(_ b: Bootstrap, device: String, token: String? = nil) {
         bootstrap = b; self.device = device; accountToken = token
-        let config = URLSessionConfiguration.ephemeral; config.timeoutIntervalForRequest = 12; config.timeoutIntervalForResource = 20; config.httpCookieStorage = nil; config.urlCache = nil
+        let config = URLSessionConfiguration.ephemeral; config.timeoutIntervalForRequest = 8; config.timeoutIntervalForResource = 10; config.httpCookieStorage = nil; config.urlCache = nil
         session = URLSession(configuration: config, delegate: TrustDelegate(b), delegateQueue: nil)
     }
     func close() { session.invalidateAndCancel() }

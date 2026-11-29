@@ -24,7 +24,7 @@ enum NodeConfig {
         guard ["", "none", "tls"].contains(security) else { throw ClientError(code: "I-TLS") }
         if security == "tls" || proto == "hysteria2" {
             var tls: JSON = ["enabled":true, "server_name":node["sni"] as? String ?? host, "insecure":false]
-            if let ca = node["caPem"] as? String { guard !ca.contains("PRIVATE KEY"), !TrustDelegate.certificates(ca).isEmpty else { throw ClientError(code: "I-TLS") }; tls["certificate"] = ca }
+            if let ca = node["caPem"] as? String { guard ca.utf8.count <= 32768, !ca.contains("PRIVATE KEY"), !TrustDelegate.certificates(ca).isEmpty else { throw ClientError(code: "I-TLS") }; tls["certificate"] = ca }
             out["tls"] = tls
         }
         let net = node["net"] as? String ?? "tcp"
@@ -44,7 +44,7 @@ enum NodeConfig {
             rules.append(["network":"udp", "port":443, "action":"route", "outbound":"compatibility"])
         } else { outs.append(try outbound(compatibility, tag: "proxy")) }
         outs.append(["type":"direct", "tag":"direct"])
-        var route: JSON = ["final":"proxy", "auto_detect_interface":true, "default_domain_resolver":"remote"]
+        var route: JSON = ["final":"proxy", "auto_detect_interface":true, "default_domain_resolver":"local"]
         var dns: JSON = ["servers":[["type":"tcp","tag":"remote","server":"1.1.1.1","detour":"proxy"], ["type":"udp","tag":"local","server":"223.5.5.5","detour":"direct"]],"final":"remote","strategy":"ipv4_only","independent_cache":true]
         if rule {
             var sets: [JSON] = []

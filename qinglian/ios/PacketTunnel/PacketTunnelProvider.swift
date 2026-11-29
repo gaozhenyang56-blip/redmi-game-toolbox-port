@@ -1,4 +1,5 @@
 import Foundation
+import Darwin
 import NetworkExtension
 import Network
 import Qcore
@@ -20,6 +21,28 @@ final class TunnelHost: NSObject, QcoreHostProtocol {
     func interfaceIndex() -> Int32 { Int32(selected()?.index ?? 0) }
     func interfaceExpensive() -> Bool { snapshot()?.isExpensive ?? false }
     func interfaceConstrained() -> Bool { snapshot()?.isConstrained ?? false }
+    func interfacesJSON() -> String {
+        var list: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&list) == 0 else { return "[]" }; defer { freeifaddrs(list) }
+        var items: [String:JSON] = [:]; var cursor = list
+        while let entry = cursor {
+            defer { cursor = entry.pointee.ifa_next }
+            let record = entry.pointee; guard let address = record.ifa_addr, let mask = record.ifa_netmask else { continue }
+            let family = Int32(address.pointee.sa_family); guard family == AF_INET || family == AF_INET6 else { continue }
+            let name = String(cString:record.ifa_name); var text = [CChar](repeating:0,count:Int(NI_MAXHOST))
+            guard getnameinfo(address,socklen_t(address.pointee.sa_len),&text,socklen_t(text.count),nil,0,NI_NUMERICHOST) == 0 else { continue }
+            let host = String(cString:text).components(separatedBy:"%")[0]
+            let prefix: Int
+            if family == AF_INET { prefix = mask.withMemoryRebound(to:sockaddr_in.self,capacity:1) { $0.pointee.sin_addr.s_addr.nonzeroBitCount } }
+            else { prefix = mask.withMemoryRebound(to:sockaddr_in6.self,capacity:1) { pointer in var raw = pointer.pointee.sin6_addr; return withUnsafeBytes(of:&raw) { $0.reduce(0) { $0 + $1.nonzeroBitCount } } } }
+            let rawFlags = record.ifa_flags
+            var flags = 0
+            for (native, mapped) in [(IFF_UP,1),(IFF_BROADCAST,2),(IFF_LOOPBACK,4),(IFF_POINTOPOINT,8),(IFF_MULTICAST,16)] { if rawFlags & UInt32(native) != 0 { flags |= mapped } }
+            var item = items[name] ?? ["Name":name,"Index":Int(if_nametoindex(record.ifa_name)),"MTU":1500,"Flags":flags,"Addresses":[String]()]
+            var addresses = item["Addresses"] as? [String] ?? []; addresses.append(host + "/" + String(prefix)); item["Addresses"] = addresses; items[name] = item
+        }
+        guard let data = try? JSONSerialization.data(withJSONObject:Array(items.values)), let json = String(data:data,encoding:.utf8) else { return "[]" }; return json
+    }
     func configureTunnel() throws {
         guard let provider = provider else { throw ClientError(code: "I-TUN") }
         let settings = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: "127.0.0.1")
@@ -43,8 +66,9 @@ actor TunnelSession {
     private var revision = ""
     private var quota: JSON = [:]
     private var phase = "connecting"
+    private let started = ProcessInfo.processInfo.systemUptime
     init(_ provider: PacketTunnelProvider, host: TunnelHost) { self.provider = provider; self.host = host }
-    private func check() throws { if stopped || Task.isCancelled { throw CancellationError() } }
+    private func check() throws { if stopped || Task.isCancelled { throw CancellationError() }; if ProcessInfo.processInfo.systemUptime - started > 45 { throw ClientError(code: "I-TIMEOUT") } }
     private func nodeRevision(_ profile: JSON, accelerated: Bool) -> String {
         let base = String(describing: profile["revision"] ?? "")
         return base + (accelerated ? ":" + String(describing: (profile["acceleration"] as? JSON)?["revision"] ?? "") : "")
@@ -71,11 +95,12 @@ actor TunnelSession {
             try await Task.detached { try engine.start(config) }.value; try check()
             let token = input.token ?? api.guest ?? ""
             let speed = input.bootstrap.origin.appendingPathComponent((input.token == nil ? "guest" : "exports") + "/speed").absoluteString + "?bytes=1"
+            guard ProcessInfo.processInfo.systemUptime - started < 40 else { throw ClientError(code: "I-TIMEOUT") }
             try await Task.detached {
                 var error: NSError?
                 guard QcoreVerify(speed, token, input.device, input.bootstrap.caPem ?? "", &error) else { throw ClientError(code: "I-VERIFY") }
             }.value
-            try check(); phase = "connected"; quota = (try? await api.current("quota")) ?? [:]
+            try check(); phase = "connected"; quota = profile["quota"] as? JSON ?? [:]
             lease = Task { [weak self] in
                 var failures = 0
                 while !Task.isCancelled {
