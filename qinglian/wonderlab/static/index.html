@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>WonderLab 更新管理</title><link rel="stylesheet" href="style.css"></head>
+<body><main><a href="/panel/" class="back">← 服务聚合面板</a><header><h1>WonderLab 更新管理</h1><p>发布更新包与更新日志，客户端在下次启动时检查新版本。</p></header>
+<p id="status" role="status">正在连接…</p><a id="login" href="/panel/" hidden>前往面板登录</a>
+<form id="publish" hidden><div class="row"><label>版本号<input id="version" required placeholder="1.4.1" maxlength="40"></label><label>构建号<input id="build" type="number" min="2026112802" max="9007199254740990" value="2026112802" required></label></div>
+<label>更新日志<textarea id="notes" rows="7" maxlength="8000" required placeholder="填写用户在更新提示中看到的改动。"></textarea></label>
+<label>应用更新包<input id="package" type="file" accept=".asar" required></label><p class="hint">选择优化版 resources 文件夹中的 app.asar。支持最大 512 MiB，运行库变更需要重新分发单文件版。</p>
+<progress id="progress" max="100" value="0" hidden></progress><button id="submit" type="submit">上传并发布</button></form>
+<section><h2>已发布版本</h2><div id="releases"></div></section></main><script src="app.js" defer></script></body></html>
