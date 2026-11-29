@@ -126,7 +126,7 @@ try:
     assert api('GET', '/panel/wonderlab/admin/state', cookie=cookie)[0] == 200
     assert api('POST', '/panel/wonderlab/admin/uploads', {}, cookie, 'https://example.org')[0] == 403
     code, _, body = api('POST', '/panel/wonderlab/admin/uploads',
-                        {'version': '1.4.1', 'build': 2026112902, 'notes': 'deployment-check', 'size': 32}, cookie)
+                        {'version': '1.4.1', 'build': 2026112903, 'notes': 'deployment-check', 'size': 32}, cookie)
     assert code == 201
     upload_id = json.loads(body)['id']
     for extension in ('.json', '.part'):

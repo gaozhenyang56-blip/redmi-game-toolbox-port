@@ -15,7 +15,7 @@ async function refresh() {
     element('publish').hidden = false;
     element('login').hidden = true;
     element('releases').replaceChildren();
-    element('build').value = state.releases.length ? Math.max(...state.releases.map(x => x.build)) + 1 : 2026112902;
+    element('build').value = state.releases.length ? Math.max(...state.releases.map(x => x.build)) + 1 : 2026112903;
     for (const release of state.releases) {
         const article = document.createElement('article');
         const title = document.createElement('h3');
