@@ -41,7 +41,7 @@ def activation_fixture():
   env={**os.environ,'QINGLIAN_FIXTURE_ROOT':str(root),'QINGLIAN_FIXTURE_NAME':name}
   ps=(Path(sys._MEIPASS)/'resources/source/launch_fixture.ps1') if getattr(sys,'frozen',False) else Path(__file__).with_name('launch_fixture.ps1')
   result=subprocess.run([app_launch.powershell_path(),'-NoProfile','-NonInteractive','-File',str(ps),'-Mode','install'],env=env,capture_output=True,text=True,timeout=90,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
-  if result.returncode:raise RuntimeError('CI fixture package setup failed')
+  if result.returncode:raise RuntimeError('CI fixture package setup failed: '+result.stdout[-6000:]+result.stderr[-6000:])
   data=json.loads((root/'package.json').read_text(encoding='utf-8-sig'));output=root/'record with spaces.json'
   url='http://127.0.0.1:32100/11111111111111111111111111111111/browser.pac';args=['--proxy-pac-url='+url,'--disable-quic','--output='+str(output)]
   pid=app_launch.activate(data['aumid'],args);assert pid>0
