@@ -70,8 +70,20 @@ def activate(target):
     os.replace(temporary, current)
     subprocess.run(['systemctl', 'restart', 'tingyu-music'], check=True, capture_output=True)
 
+account_storage = (release / 'accounts.cjs').is_file()
+dropin = Path('/etc/systemd/system/tingyu-music.service.d/accounts.conf')
+dropin_before = dropin.read_bytes() if dropin.exists() else None
+storage_changed = False
+if account_storage and dropin_before != b'[Service]\nStateDirectory=tingyu-music\nStateDirectoryMode=0700\n':
+    dropin.parent.mkdir(parents=True, exist_ok=True)
+    dropin.write_bytes(b'[Service]\nStateDirectory=tingyu-music\nStateDirectoryMode=0700\n')
+    os.chmod(dropin, 0o644)
+    storage_changed = True
+
 base = 'http://127.0.0.1:9186/music'
 try:
+    if storage_changed:
+        subprocess.run(['systemctl', 'daemon-reload'], check=True, capture_output=True)
     activate(release)
     for attempt in range(20):
         try:
@@ -81,6 +93,10 @@ try:
                 manifest = json.load(response)
             if not health['ok'] or health['version'] != manifest['versionName']:
                 raise ValueError('Unexpected version')
+            if account_storage:
+                with urlopen(base + '/api/account/health', timeout=3) as response:
+                    if not json.load(response)['ok']:
+                        raise ValueError('Account storage unavailable')
             with urlopen('http://127.0.0.1:9186' + manifest['apkPath'], timeout=10) as response:
                 if digest(response.read()) != manifest['sha256']:
                     raise ValueError('Served APK checksum mismatch')
@@ -90,6 +106,12 @@ try:
                 raise
             time.sleep(0.5)
 except Exception:
+    if storage_changed:
+        if dropin_before is None:
+            dropin.unlink(missing_ok=True)
+        else:
+            dropin.write_bytes(dropin_before)
+        subprocess.run(['systemctl', 'daemon-reload'], check=True, capture_output=True)
     activate(previous)
     raise
 
