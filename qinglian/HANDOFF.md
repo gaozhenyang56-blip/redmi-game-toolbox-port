@@ -1,3 +1,13 @@
+# Windows preview11 可选跳过启动连通性检测已推送（2026-12-03，北京时间）
+
+用户要求Windows连接“不检查是否超时”的可选项，并要求面板推送。连接页新增“跳过连接可用性检测（不因检测超时中断）”，默认关闭、settings.json保存skipConnectionCheck，启动快照、忙时禁用。开启后兼容/HY2、系统代理/TUN都跳过启动网络探测（含TUN后第二次），显示“已启动 · 未验证链路”；不保证线路可达或加速。节点获取/API截止、TLS验证、核心/端口、UAC/TUN、取消与配额续租仍执行。Ubuntu共享钩子默认保持验证，没有其他端新开关/版本变更。
+
+维护产品bf8524b，公开0c1f0a7。46989910453第二轮完整成功：新选项与Qt持久化/状态、平台/DPAPI、PID/PAC/五协议/IPv4/IPv6、原服务器四路4MiB计量、安装包、打包后浏览器/商店应用启动、升级/安装/卸载/Release通过。首轮高性能节点获取P-PROFILE，相同代码重跑全部通过，未跳过门禁。公开Desktop46989920722、Android/面板46989920698成功，本地Ubuntu共享运行时35项通过。
+
+原面板发布46992237212成功，manifest为1.0.0-preview11，严格CDN完整下载大小/SHA256/资源检查通过。安装版和免安装版皆从关于→检查更新下载，断开后确认重启，再在连接页手动勾选；这属于程序更新，不能仅以UI热配置实现。没有重启/部署服务器或改原UI发布、节点/账号/配额。
+
+下载与摘要见[verification/WINDOWS_SKIP_CONNECTION_CHECK_20261203.md](verification/WINDOWS_SKIP_CONNECTION_CHECK_20261203.md)。下一Windows至少preview12；该选项不能冒充已验证网络，不得把它用来弱化CI发布验证。
+
 # iOS preview1 已交付待证书重签 IPA
 
 用户要求iPhone版、IPA和证书签名教程，确认使用已有签名服务。首版iOS17+原生SwiftUI与Packet Tunnel，独立版本1.0.0-preview1/build1，不改其他三端版本/签名。兼容VMess/VLESS/Trojan/Shadowsocks、保守HY2、规则/全局、原生材质、账号/访客/Keychain、服务器导入与内置原面板。首版边界见ios/README.md；没有任意App分流/代码热更新/激进双HY2/按需自动连接/应用内导出。不得宣称已在用户真机签名或联网。

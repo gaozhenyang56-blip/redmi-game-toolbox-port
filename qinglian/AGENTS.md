@@ -66,3 +66,5 @@ Windows 最新正式预发布为 preview9，下一版至少 preview10。WinINet 
 Windows 最新正式预发布 preview10 已发布并推送，下一版至少 preview11。WindowsApps 下 Codex/ChatGPT 通过当前用户注册包+AUMID/Windows激活接口启动，不直接 Popen 受保护EXE，不改ACL、不提权浏览器；原PAC参数完整传递，旧安装版本路径应解析当前注册版本。普通EXE需处理冻结程序DLL目录干扰，显示安全固定B-*启动码。打包后真实注册MSIX激活/参数/PID测试与既有全套门禁都须保留，夹具仅CI运行并清理测试包/临时签名证书，不更改用户TLS根信任。见最新HANDOFF与WINDOWS_STORE_LAUNCH_20261129。
 
 iOS preview1/build1已发布待证书重签IPA，下一版至少preview2/build2。独立ios/原生SwiftUI+Packet Tunnel，先读ios/AGENTS.md和README/SIGNING。不是已签名可安装包，不得冒充iPhone真机验收；需同团队主App/扩展匹配描述文件与packet-tunnel-provider能力。保留严格TLS/私有CA范围、Keychain隔离、永久域名告知与原guest额度、代理强制1字节验证、后台续租和停止边界。完整设备/模拟器构建与IPA检查是发布门禁；不启用内存过大的激进/双HY2。原始Release在维护仓库，公开源仓库文档链接它，不得把失败的额外镜像称为成功。见最新HANDOFF和verification/IOS_PREVIEW1_CHECKS.md。
+
+Windows最新preview11已发布并通过原面板推送，下一版至少preview12。用户授权的skipConnectionCheck默认关闭、本地持久化并启动快照，只跳过启动网络探测（包括TUN后二次），显示“已启动 · 未验证链路”；不得跳过节点/API证书、核心/端口、UAC/TUN、取消、配额与原会话续租。共享verify_connection钩子默认仍验证，Ubuntu没有新开关。不能将网络未验证显示为已验证；此逻辑需程序下载重启，不是UI热配置。默认正常探测和完整平台/GUI/真实通道/打包/升级安装门禁继续保持，不得为发布而打开旁路。详见最新HANDOFF与WINDOWS_SKIP_CONNECTION_CHECK_20261203。
