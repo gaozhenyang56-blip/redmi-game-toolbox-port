@@ -49,7 +49,9 @@ jobs:
           node-version: '24.11.1'
       - name: Fetch exact upstream and locked submodules
         run: |
-          git clone --no-checkout https://github.com/morethanwords/tweb.git "$RUNNER_TEMP/tweb"
+          git init "$RUNNER_TEMP/tweb"
+          git -C "$RUNNER_TEMP/tweb" remote add origin https://github.com/morethanwords/tweb.git
+          git -C "$RUNNER_TEMP/tweb" fetch --depth 1 origin 4cef169d5e1657e26440020c617f413927b50dfa
           git -C "$RUNNER_TEMP/tweb" checkout --detach 4cef169d5e1657e26440020c617f413927b50dfa
           git -C "$RUNNER_TEMP/tweb" submodule update --init --recursive --depth 1
           python3 qinglian/tgweb/patch_frontend.py "$RUNNER_TEMP/tweb"
