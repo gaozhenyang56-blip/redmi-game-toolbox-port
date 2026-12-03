@@ -4,6 +4,12 @@ on:
     branches: [codex/qinglian-routing-and-presence]
     paths: ['.github/workflows/qinglian-tgweb.yml', 'qinglian/tgweb/**']
   workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [build, deploy]
+        default: build
+        description: Build and verify, or deploy verified artifacts with rollback
 permissions:
   contents: read
 concurrency:
@@ -54,11 +60,12 @@ jobs:
           npm install --global pnpm@11.16.0
           cd "$RUNNER_TEMP/tweb"
           pnpm install --frozen-lockfile
-          pnpm test --run src/tests/webManifest.test.ts
+          pnpm test --run src/tests/webManifest.test.ts src/tests/api/transportSwitchRace.test.ts
           pnpm run typecheck
           pnpm run generate-changelog
           pnpm exec vite build
           pnpm run check-bundle
+          python3 "$GITHUB_WORKSPACE/qinglian/tgweb/package_frontend.py" "$RUNNER_TEMP/tweb"
           cp LICENSE dist/LICENSE.txt
           tar --exclude=.git --exclude=node_modules --exclude=dist -czf dist/source.tar.gz .
           mkdir -p "$RUNNER_TEMP/tgweb-package/web"
@@ -70,6 +77,10 @@ jobs:
           tar -xzf "$RUNNER_TEMP/go.tar.gz" -C "$RUNNER_TEMP"
           cd qinglian/tgweb
           "$RUNNER_TEMP/go/bin/go" test -race ./...
+          cd "$RUNNER_TEMP/tweb"
+          pnpm exec playwright install --with-deps chromium
+          cd "$GITHUB_WORKSPACE/qinglian/tgweb"
+          TGWEB_TWEB="$RUNNER_TEMP/tweb" TGWEB_WEB="$RUNNER_TEMP/tgweb-package/web" "$RUNNER_TEMP/go/bin/go" test -v -run TestUnauthenticatedBrowser -timeout 4m .
           CGO_ENABLED=0 "$RUNNER_TEMP/go/bin/go" build -trimpath -o "$RUNNER_TEMP/tgweb-package/gateway" .
           cd "$RUNNER_TEMP/tgweb-package"
           tar -czf "$RUNNER_TEMP/tgweb.tar.gz" .
@@ -80,3 +91,57 @@ jobs:
           path: ${{ runner.temp }}/tgweb.tar.gz
           retention-days: 14
           if-no-files-found: error
+  route-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: qinglian/server
+      - name: Install pinned Go and build complete current routing overlay
+        run: |
+          curl -fsSL https://go.dev/dl/go1.23.12.linux-amd64.tar.gz -o "$RUNNER_TEMP/go.tar.gz"
+          printf '%s  %s\n' "$(cat qinglian/server/github/go-sdk.sha256)" "$RUNNER_TEMP/go.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/go.tar.gz" -C "$RUNNER_TEMP"
+          git clone --branch 0.3.2 --depth 1 https://github.com/vaxilu/x-ui.git "$RUNNER_TEMP/x-ui"
+          python3 qinglian/server/xui032/apply.py "$RUNNER_TEMP/x-ui"
+          cd "$RUNNER_TEMP/x-ui"
+          "$RUNNER_TEMP/go/bin/go" test -race ./web/controller ./web
+          "$RUNNER_TEMP/go/bin/go" build -trimpath -o "$RUNNER_TEMP/tgweb-x-ui" .
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tgweb-x-ui
+          path: ${{ runner.temp }}/tgweb-x-ui
+          if-no-files-found: error
+          retention-days: 14
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'deploy'
+    needs: [preflight, build, route-build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            qinglian/tgweb
+            qinglian/server/github
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: tgweb-package
+          path: ${{ runner.temp }}/packages
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: tgweb-x-ui
+          path: ${{ runner.temp }}/packages
+      - run: python3 -m pip install --disable-pip-version-check paramiko==3.5.1
+      - name: Preserve existing services and publish gateway atomically
+        env:
+          QINGLIAN_SSH_HOST: ${{ secrets.QINGLIAN_SSH_HOST }}
+          QINGLIAN_SSH_PORT: ${{ secrets.QINGLIAN_SSH_PORT }}
+          QINGLIAN_SSH_USER: ${{ secrets.QINGLIAN_SSH_USER }}
+          QINGLIAN_SSH_PASSWORD: ${{ secrets.QINGLIAN_SSH_PASSWORD }}
+          TGWEB_PACKAGE: ${{ runner.temp }}/packages/tgweb.tar.gz
+          TGWEB_XUI: ${{ runner.temp }}/packages/tgweb-x-ui
+        run: python3 qinglian/tgweb/deploy.py

@@ -167,3 +167,32 @@ func TestQDomainServiceHubRoutingAndBoundary(t *testing.T) {
 		}
 	}
 }
+
+func TestQDomainTelegramRoutingBoundary(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:9187")
+	if err != nil {
+		t.Fatal(err)
+	}
+	backend := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Host != "gaozy.tech" || r.URL.Path != "/tgweb/healthz" {
+			t.Error("Telegram route changed origin or prefix")
+		}
+		w.WriteHeader(202)
+	})}
+	go backend.Serve(listener)
+	defer backend.Close()
+	a := &QinglianController{cfg: qConfig{TLS: qTLSConfig{DomainName: "gaozy.tech"}}}
+	h := a.domainHandler(http.NotFoundHandler(), http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) }), nil)
+	for _, c := range []struct {
+		path, sni string
+		status    int
+	}{{"/tgweb/healthz", "gaozy.tech", 202}, {"/tgweb/healthz", "", 404}, {"/tgweb-other/healthz", "gaozy.tech", 204}} {
+		r := httptest.NewRequest("GET", "https://gaozy.tech"+c.path, nil)
+		r.TLS = &tls.ConnectionState{ServerName: c.sni}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != c.status {
+			t.Fatal(c, w.Code)
+		}
+	}
+}

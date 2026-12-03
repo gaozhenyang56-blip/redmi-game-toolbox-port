@@ -60,7 +60,8 @@ func (a *QinglianController) domainTLS() (*tls.Certificate, []*net.IPNet, error)
 // see the original user instead of a loopback reverse proxy.
 func (a *QinglianController) domainHandler(api, panel http.Handler, cdn []*net.IPNet) http.Handler {
 	hub := qServiceHubProxy()
- music := qMusicProxy()
+	music := qMusicProxy()
+	tgweb := qTgwebProxy()
 	dsh := qDSHProxy()
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host := r.Host
@@ -94,7 +95,14 @@ func (a *QinglianController) domainHandler(api, panel http.Handler, cdn []*net.I
 			request.Header.Del(name)
 		}
 		w.Header().Set("Cache-Control", "private, no-store")
-		if request.URL.Path == "/music" || strings.HasPrefix(request.URL.Path, "/music/") { music.ServeHTTP(w, request); return }
+		if request.URL.Path == "/tgweb" || strings.HasPrefix(request.URL.Path, "/tgweb/") {
+			tgweb.ServeHTTP(w, request)
+			return
+		}
+		if request.URL.Path == "/music" || strings.HasPrefix(request.URL.Path, "/music/") {
+			music.ServeHTTP(w, request)
+			return
+		}
 		if request.URL.Path == "/dsh" || strings.HasPrefix(request.URL.Path, "/dsh/") {
 			dsh.ServeHTTP(w, request)
 			return
@@ -134,8 +142,20 @@ func qServiceHubProxy() http.Handler {
 
 // The music target is fixed to loopback and inherits domain/SNI enforcement.
 func qMusicProxy() http.Handler {
- proxy := httputil.NewSingleHostReverseProxy(&url.URL{Scheme:"http", Host:"127.0.0.1:9186"})
- proxy.Transport = &http.Transport{DialContext: (&net.Dialer{Timeout:5*time.Second,KeepAlive:30*time.Second}).DialContext, ResponseHeaderTimeout:25*time.Second, IdleConnTimeout:60*time.Second, MaxIdleConnsPerHost:8}
- proxy.ErrorHandler = func(w http.ResponseWriter,r *http.Request,err error){http.Error(w,"Music temporarily unavailable",http.StatusBadGateway)}
- return proxy
+	proxy := httputil.NewSingleHostReverseProxy(&url.URL{Scheme: "http", Host: "127.0.0.1:9186"})
+	proxy.Transport = &http.Transport{DialContext: (&net.Dialer{Timeout: 5 * time.Second, KeepAlive: 30 * time.Second}).DialContext, ResponseHeaderTimeout: 25 * time.Second, IdleConnTimeout: 60 * time.Second, MaxIdleConnsPerHost: 8}
+	proxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
+		http.Error(w, "Music temporarily unavailable", http.StatusBadGateway)
+	}
+	return proxy
+}
+
+// Telegram's fixed local gateway inherits the existing Host/SNI boundary.
+func qTgwebProxy() http.Handler {
+	proxy := httputil.NewSingleHostReverseProxy(&url.URL{Scheme: "http", Host: "127.0.0.1:9187"})
+	proxy.Transport = &http.Transport{DialContext: (&net.Dialer{Timeout: 5 * time.Second, KeepAlive: 30 * time.Second}).DialContext, ResponseHeaderTimeout: 40 * time.Second, IdleConnTimeout: 90 * time.Second, MaxIdleConnsPerHost: 16}
+	proxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
+		http.Error(w, "Telegram gateway temporarily unavailable", http.StatusBadGateway)
+	}
+	return proxy
 }
