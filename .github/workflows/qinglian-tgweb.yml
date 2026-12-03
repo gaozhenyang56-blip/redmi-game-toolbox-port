@@ -28,3 +28,55 @@ jobs:
           QINGLIAN_SSH_USER: ${{ secrets.QINGLIAN_SSH_USER }}
           QINGLIAN_SSH_PASSWORD: ${{ secrets.QINGLIAN_SSH_PASSWORD }}
         run: python3 qinglian/tgweb/preflight.py
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            qinglian/tgweb
+            qinglian/server/github
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.11.1'
+      - name: Fetch exact upstream and locked submodules
+        run: |
+          git clone --no-checkout https://github.com/morethanwords/tweb.git "$RUNNER_TEMP/tweb"
+          git -C "$RUNNER_TEMP/tweb" checkout --detach 4cef169d5e1657e26440020c617f413927b50dfa
+          git -C "$RUNNER_TEMP/tweb" submodule update --init --recursive --depth 1
+          python3 qinglian/tgweb/patch_frontend.py "$RUNNER_TEMP/tweb"
+      - name: Build frontend with locked dependencies
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: |
+          npm install --global pnpm@11.16.0
+          cd "$RUNNER_TEMP/tweb"
+          pnpm install --frozen-lockfile
+          pnpm test --run src/tests/webManifest.test.ts
+          pnpm run typecheck
+          pnpm run generate-changelog
+          pnpm exec vite build
+          pnpm run check-bundle
+          cp LICENSE dist/LICENSE.txt
+          tar --exclude=.git --exclude=node_modules --exclude=dist -czf dist/source.tar.gz .
+          mkdir -p "$RUNNER_TEMP/tgweb-package/web"
+          cp -a dist/. "$RUNNER_TEMP/tgweb-package/web/"
+      - name: Verify pinned Go and gateway boundaries
+        run: |
+          curl -fsSL https://go.dev/dl/go1.23.12.linux-amd64.tar.gz -o "$RUNNER_TEMP/go.tar.gz"
+          printf '%s  %s\n' "$(cat qinglian/server/github/go-sdk.sha256)" "$RUNNER_TEMP/go.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/go.tar.gz" -C "$RUNNER_TEMP"
+          cd qinglian/tgweb
+          "$RUNNER_TEMP/go/bin/go" test -race ./...
+          CGO_ENABLED=0 "$RUNNER_TEMP/go/bin/go" build -trimpath -o "$RUNNER_TEMP/tgweb-package/gateway" .
+          cd "$RUNNER_TEMP/tgweb-package"
+          tar -czf "$RUNNER_TEMP/tgweb.tar.gz" .
+          sha256sum "$RUNNER_TEMP/tgweb.tar.gz"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tgweb-package
+          path: ${{ runner.temp }}/tgweb.tar.gz
+          retention-days: 14
+          if-no-files-found: error
