@@ -1,6 +1,6 @@
 # Personal Telegram Web K gateway
 
-Entry: `https://gaozy.tech/tgweb/`. This is a personal deployment, not an official Telegram domain. Deployment status and limitations belong in the handoff; this source alone does not imply the service is live.
+Deployed 2026-12-03: `https://gaozy.tech/tgweb/`. This is a personal deployment, not an official Telegram domain. Deployment evidence and unverified account/call features are recorded in `../verification/TGWEB_20261203.md`.
 
 The frontend is built from upstream `morethanwords/tweb` commit `4cef169d5e1657e26440020c617f413927b50dfa` with its locked dependencies/submodules. The small patch changes the base, PWA identity and MTProto URL factory. Workers, file transports and normal clients use the same fixed local gateway. It does not decode, log or persist MTProto frames, credentials or account messages. Browser account state remains in Telegram Web's local browser storage. Source and GPL license are served as `/tgweb/source.tar.gz` and `/tgweb/LICENSE.txt`.
 
@@ -25,3 +25,11 @@ Use the real Go SDK (the Cloud image's `/usr/bin/go` is not the SDK):
 ```
 
 The optional Chromium integration receives `TGWEB_WEB` (packaged web root) and `TGWEB_TWEB` (pinned upstream checkout with Playwright installed). It pins the exact test TLS public key **only** for the loopback CI server; the deployed gateway never disables upstream certificate verification.
+
+The independent public browser check uses installed Chromium and Python Playwright, preserves inherited proxy settings and strict normal TLS. It does not log in or print QR data:
+
+```sh
+TGWEB_LONG_CHECK=1 python3 qinglian/tgweb/public_browser_check.py
+```
+
+This checks QR generation/rotation, reload, assets and Worker scope; it does not replace logged-in message/file/call acceptance.

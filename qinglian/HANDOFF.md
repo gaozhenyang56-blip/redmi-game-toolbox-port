@@ -1,3 +1,11 @@
+# Telegram Web K 的 /tgweb 入口已上线（2026-12-03，北京时间）
+
+用户要求从 gaozy.tech/tgweb 使用 Telegram Web，并明确地址栏始终保持该路径。已部署 https://gaozy.tech/tgweb/ ，只补齐尾斜杠，不跳转子域名、不改 DNS。固定 Web K 源码、子路径/PWA与主线程/Worker/文件 MTProto 路由，独立 loopback9187/tgweb.service，经现有 x-ui Host/SNI 边界转发；保留全部已有项目路由和原 IP API。
+
+生产79f66bb，完整47138985722成功：固定 SSH 预检、网页构建/类型与定向测试、真实 Chromium 二维码/Worker/资源/IndexedDB、网关边界测试、完整 x-ui race/build、原服务和双 IP API 边界、公开 CDN 10 路 WebSocket101均通过。独立 Cloud Chromium 公网严格 TLS 验证二维码、/tgweb/ Worker、零缺失资源和地址栏通过。root私有回滚备份/root/tgweb-before-djeax0m3；未修改账号/配额/证书和其他项目，按需重启 x-ui 与新网关。
+
+尚未登录真实账号或验证消息/文件/推送/通话，已请用户自行登录实测，不能称所有功能已验收。WebRTC 媒体另走连接，若受限需要独立 TURN/媒体方案；HTTP 反代不能保证。用户拒绝子域名，因此保留共享 origin 的浏览器存储边界。源码及 GPL 可从 /tgweb/source.tar.gz、LICENSE.txt、SOURCE.txt 获取。后续先读[verification/TGWEB_20261203.md](verification/TGWEB_20261203.md)与[tgweb/README.md](tgweb/README.md)；工作流 push 只读预检，手动 build/deploy 区分，重部署前刷新精确旧二进制摘要守卫，不强制旧覆盖层覆盖其他项目。不修改任何客户端版本。
+
 # Windows preview11 可选跳过启动连通性检测已推送（2026-12-03，北京时间）
 
 用户要求Windows连接“不检查是否超时”的可选项，并要求面板推送。连接页新增“跳过连接可用性检测（不因检测超时中断）”，默认关闭、settings.json保存skipConnectionCheck，启动快照、忙时禁用。开启后兼容/HY2、系统代理/TUN都跳过启动网络探测（含TUN后第二次），显示“已启动 · 未验证链路”；不保证线路可达或加速。节点获取/API截止、TLS验证、核心/端口、UAC/TUN、取消与配额续租仍执行。Ubuntu共享钩子默认保持验证，没有其他端新开关/版本变更。
