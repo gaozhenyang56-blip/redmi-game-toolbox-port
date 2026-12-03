@@ -35,6 +35,7 @@ jobs:
           QINGLIAN_SSH_PASSWORD: ${{ secrets.QINGLIAN_SSH_PASSWORD }}
         run: python3 qinglian/tgweb/preflight.py
   build:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -94,6 +95,7 @@ jobs:
           retention-days: 14
           if-no-files-found: error
   route-build:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

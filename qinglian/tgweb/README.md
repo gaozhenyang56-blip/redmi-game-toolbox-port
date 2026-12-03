@@ -24,4 +24,4 @@ Use the real Go SDK (the Cloud image's `/usr/bin/go` is not the SDK):
 /workspace/tooling/go/bin/go -C qinglian/tgweb test ./...
 ```
 
-The optional Chromium integration receives `TGWEB_WEB` (packaged web root) and `TGWEB_TWEB` (pinned upstream checkout with Playwright installed). It permits a test TLS certificate **only** for the loopback CI server; the deployed gateway never disables upstream certificate verification.
+The optional Chromium integration receives `TGWEB_WEB` (packaged web root) and `TGWEB_TWEB` (pinned upstream checkout with Playwright installed). It pins the exact test TLS public key **only** for the loopback CI server; the deployed gateway never disables upstream certificate verification.

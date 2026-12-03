@@ -1,6 +1,9 @@
 package main
 
 import (
+	"context"
+	"crypto/sha256"
+	"encoding/base64"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -8,6 +11,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func TestUnauthenticatedBrowser(t *testing.T) {
@@ -24,8 +28,11 @@ func TestUnauthenticatedBrowser(t *testing.T) {
 		inner.ServeHTTP(w, r)
 	}))
 	defer server.Close()
-	cmd := exec.Command("node", "browser_smoke.cjs")
-	cmd.Env = append(os.Environ(), "TGWEB_TEST_URL="+server.URL)
+	ctx, cancel := context.WithTimeout(context.Background(), 150*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "node", "browser_smoke.cjs")
+	spki := sha256.Sum256(server.Certificate().RawSubjectPublicKeyInfo)
+	cmd.Env = append(os.Environ(), "TGWEB_TEST_URL="+server.URL, "TGWEB_TEST_SPKI="+base64.StdEncoding.EncodeToString(spki[:]))
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, out)
 	} else {
