@@ -3,6 +3,7 @@ import base64
 import hashlib
 import io
 import json
+import re
 import secrets
 import subprocess
 import sys
@@ -28,6 +29,16 @@ def main(source):
     web_files = [Path(path) for path in tracked if path and not path.endswith("/README.md")]
     files = [(source / path, path.relative_to("web")) for path in web_files]
     files.extend((path, path.relative_to(source)) for path in (metadata, apk))
+    preview_meta = source / "artifacts/android-preview.json"
+    if preview_meta.is_file():
+        preview = json.loads(preview_meta.read_text())
+        version = preview["versionName"]
+        if not isinstance(version,str) or not re.fullmatch(r"[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}", version):
+            raise ValueError("Invalid Android preview version")
+        preview_apk = source / "artifacts" / f"tingyu-{version}.apk"
+        if digest(preview_apk.read_bytes()) != preview["sha256"]:
+            raise ValueError("Preview APK checksum mismatch")
+        files.extend((path, path.relative_to(source)) for path in (preview_meta, preview_apk))
     data = io.BytesIO()
     with tarfile.open(fileobj=data, mode="w:gz") as archive:
         for path, name in files:

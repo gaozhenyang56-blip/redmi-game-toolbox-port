@@ -100,6 +100,12 @@ try:
             with urlopen('http://127.0.0.1:9186' + manifest['apkPath'], timeout=10) as response:
                 if digest(response.read()) != manifest['sha256']:
                     raise ValueError('Served APK checksum mismatch')
+            preview = release / 'artifacts/android-preview.json'
+            if preview.is_file():
+                info = json.loads(preview.read_text())
+                with urlopen(base + '/download/android/preview.apk', timeout=10) as response:
+                    if digest(response.read()) != info['sha256']:
+                        raise ValueError('Served preview APK checksum mismatch')
             break
         except Exception:
             if attempt == 19:
