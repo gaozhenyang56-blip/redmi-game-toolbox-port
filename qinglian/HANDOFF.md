@@ -1,3 +1,11 @@
+# 面板 SOCKS5 / HTTP 代理生成已部署
+
+入口 https://gaozy.tech/xui/qinglian/manage/nodes ，新增“生成代理 / 独立节点”：选择已启用、已完成告知的账号、七种协议之一、额度 MiB 与备注，生成后查看认证字段、复制链接或下载 JSON。SOCKS5 强制用户名/密码且只支持 TCP；HTTP 强制认证、支持 HTTPS CONNECT；这两种代理连接本身不加密，不经普通 CDN。原 VMess/VLESS/Trojan/Shadowsocks/HY2、256GiB/周分配、7天有效期、撤销不返还、容量、真实统计与告知边界保留。未改 App 主连接支持或客户端版本。
+
+生产3c76ef1，完整51959023300成功：完整 Go race/权限/幂等/额度/凭据隔离、七协议原生传输与生命周期、新代理认证/私网ACL/HTTPS CONNECT、Chromium 生成/失败重试/隐藏凭据/下载/撤销/小屏均通过。公网真实 SOCKS5/HTTP 已用一次性告知账号验证，测试账号与节点已清理；原账号/入站参数/非递减计数、原网站入口和双 IP API、其他服务身份检查通过。只更新并重启 x-ui 与导出守护，root私有备份/root/qinglian-forward-proxies-6r5wnkcr。HTTP URL 日志仅提取域名，不存路径、查询或 URL 凭据。
+
+原维护分支已从远端删除，已从准确3db3509恢复为 codex/qinglian-panel-forward-proxies；最初 codex/qinglian-vpn-handoff 的 a33f92b 已过时。后续继续用新维护分支，不能以旧覆盖层覆盖 /panel、/music、/dsh、/tgweb。公开代码同步不含生产 SSH/部署辅助或主机绑定。详情见[verification/FORWARD_PROXIES.md](verification/FORWARD_PROXIES.md)与[server/FORWARD_PROXIES.md](server/FORWARD_PROXIES.md)。
+
 # Telegram Web K 的 /tgweb 入口已上线（2026-12-03，北京时间）
 
 用户要求从 gaozy.tech/tgweb 使用 Telegram Web，并明确地址栏始终保持该路径。已部署 https://gaozy.tech/tgweb/ ，只补齐尾斜杠，不跳转子域名、不改 DNS。固定 Web K 源码、子路径/PWA与主线程/Worker/文件 MTProto 路由，独立 loopback9187/tgweb.service，经现有 x-ui Host/SNI 边界转发；保留全部已有项目路由和原 IP API。
