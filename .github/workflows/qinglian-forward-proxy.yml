@@ -4,6 +4,12 @@ on:
     branches: [codex/qinglian-panel-forward-proxies]
     paths: ['.github/workflows/qinglian-forward-proxy.yml','qinglian/server/forward_proxy/**']
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Validate the complete feature or deploy after all checks
+        type: choice
+        options: [verify, deploy]
+        default: verify
 permissions:
   contents: read
 concurrency:
@@ -26,3 +32,76 @@ jobs:
           QINGLIAN_SSH_USER: ${{ secrets.QINGLIAN_SSH_USER }}
           QINGLIAN_SSH_PASSWORD: ${{ secrets.QINGLIAN_SSH_PASSWORD }}
         run: python3 qinglian/server/forward_proxy/preflight.py
+  check:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      GIN_MODE: release
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: qinglian
+      - name: Verify pinned Go and apply complete current overlay
+        run: |
+          curl -fsSL https://go.dev/dl/go1.23.12.linux-amd64.tar.gz -o "$RUNNER_TEMP/go.tar.gz"
+          printf '%s  %s\n' "$(cat qinglian/server/github/go-sdk.sha256)" "$RUNNER_TEMP/go.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/go.tar.gz" -C "$RUNNER_TEMP"
+          git clone --branch 0.3.2 --depth 1 https://github.com/vaxilu/x-ui.git "$RUNNER_TEMP/x-ui"
+          python3 qinglian/server/xui032/apply.py "$RUNNER_TEMP/x-ui"
+      - name: Full controller race tests, owner boundaries and seven profiles
+        env:
+          QINGLIAN_EXPORT_FIXTURES: ${{ github.workspace }}/qinglian/app/src/test/resources
+          QINGLIAN_EXPORT_FIXTURE_OUTPUT: ${{ runner.temp }}/profiles
+          QINGLIAN_FORWARD_PROXY_RENDER: ${{ runner.temp }}/panel.html
+        run: |
+          cd "$RUNNER_TEMP/x-ui"
+          "$RUNNER_TEMP/go/bin/go" test -race ./web/controller ./web
+          "$RUNNER_TEMP/go/bin/go" build -trimpath -o "$RUNNER_TEMP/forward-proxy-x-ui" .
+      - name: Install verified integration clients
+        run: python3 qinglian/server/forward_proxy/native_binaries.py "$RUNNER_TEMP/native"
+      - name: Real seven-protocol transfer, auth, private ACL, metering and lifecycle
+        env:
+          QINGLIAN_NATIVE_TESTS: '1'
+          QINGLIAN_EXPORT_PROFILES: ${{ runner.temp }}/profiles
+          QINGLIAN_XRAY: ${{ runner.temp }}/native/xray
+          QINGLIAN_V2RAY: ${{ runner.temp }}/native/v2ray
+          QINGLIAN_HY2: ${{ runner.temp }}/native/hysteria
+        run: |
+          python3 -m unittest discover -s qinglian/server -p test_export_engine.py -v
+          python3 -m unittest discover -s qinglian/server/forward_proxy -p test_native.py -v
+      - name: Real Chromium panel workflow
+        run: |
+          python3 -m pip install --disable-pip-version-check playwright==1.62.0
+          python3 -m playwright install --with-deps chromium
+          python3 qinglian/server/forward_proxy/test_panel_browser.py "$RUNNER_TEMP/panel.html" "$RUNNER_TEMP/x-ui/web/assets"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: forward-proxy-panel
+          path: ${{ runner.temp }}/forward-proxy-x-ui
+          retention-days: 14
+          if-no-files-found: error
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'deploy'
+    needs: [preflight, check]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: qinglian/server
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: forward-proxy-panel
+          path: ${{ runner.temp }}/packages
+      - run: python3 -m pip install --disable-pip-version-check paramiko==3.5.1
+      - name: Back up, update and verify public authenticated proxies with cleanup
+        env:
+          QINGLIAN_SSH_HOST: ${{ secrets.QINGLIAN_SSH_HOST }}
+          QINGLIAN_SSH_PORT: ${{ secrets.QINGLIAN_SSH_PORT }}
+          QINGLIAN_SSH_USER: ${{ secrets.QINGLIAN_SSH_USER }}
+          QINGLIAN_SSH_PASSWORD: ${{ secrets.QINGLIAN_SSH_PASSWORD }}
+          QINGLIAN_SERVER_BINARY: ${{ runner.temp }}/packages/forward-proxy-x-ui
+        run: python3 qinglian/server/forward_proxy/deploy.py
