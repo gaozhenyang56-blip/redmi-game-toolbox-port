@@ -48,7 +48,7 @@ def cleanup():
   if attempt==39:raise RuntimeError('Fixture workers did not stop')
   time.sleep(.25)
  with sqlite3.connect(state) as db:
-  for table in ('history','api_sessions','device_registrations','guest_sessions','exports'):db.execute('DELETE FROM '+table+' WHERE user_id=?',(ident,))
+  for table in ('history','api_sessions','device_registrations','guest_sessions','exports','api_export_limit_audit','api_export_limits'):db.execute('DELETE FROM '+table+' WHERE user_id=?',(ident,))
   db.execute('DELETE FROM api_users WHERE id=?',(ident,))
  f.unlink()
 def rollback():
@@ -87,7 +87,7 @@ try:
  elif MODE=='finish':
   cleanup();meta=json.loads((stage/'before.json').read_text());verify_preserved(meta)
   assert run('systemctl','is-active','x-ui')=='active' and run('systemctl','is-active','qinglian-exports')=='active'
-  print(json.dumps({'ok':True,'fixtures_removed':True,'original_routes_and_api_preserved':True,'original_accounts_and_counters_preserved':True,'unrelated_services_preserved':True,'url':'https://gaozy.tech'+meta['base']+'xui/qinglian/manage/nodes','backup':str(stage)}))
+  print(json.dumps({'ok':True,'fixtures_removed':True,'original_routes_and_api_preserved':True,'original_accounts_and_counters_preserved':True,'unrelated_services_preserved':True,'url':'https://gaozy.tech'+meta['base']+'xui/qinglian/manage/proxies','backup':str(stage)}))
  elif MODE=='install':
   assert digest(binary)==EXPECTED_OLD_XUI and digest(engine)==EXPECTED_OLD_ENGINE,'Production changed since preflight'
   assert digest(stage/'new-x-ui')==EXPECTED_XUI and digest(stage/'new-engine.py')==EXPECTED_ENGINE
@@ -132,6 +132,8 @@ try:
   c=DomainTLS('gaozy.tech',timeout=15);body=json.dumps({'username':fixture['username'],'password':secrets.token_hex(24),'historyConsent':'domains-permanent-v1'}).encode();c.request('POST',base+'api/v1/exports/register',body=body,headers={'Content-Type':'application/json','X-Qinglian-Device':fixture['device']});r=c.getresponse();assert r.status==200;r.read();c.close()
   with sqlite3.connect(state) as db:fixture['id']=db.execute('SELECT id FROM api_users WHERE username=?',(fixture['username'],)).fetchone()[0]
   (stage/'fixture.json').write_text(json.dumps(fixture));phase='create_authenticated_proxies';profiles=[]
+  limitpath=panel+'api-users/'+fixture['id']+'/export-quota'
+  assert value(limitpath,{'weeklyMiB':2},cookie)['quota']['weeklyBytes']==2*1048576
   for protocol in ('socks5','http'):
    data={'userId':fixture['id'],'requestId':str(uuid.uuid4()),'protocol':protocol,'sizeMiB':1,'remark':'Synthetic proxy check'}
    result=value(panel+'exports',data,cookie,expected=(202,));ident=result['id'];assert value(panel+'exports',data,cookie)['id']==ident
@@ -142,6 +144,11 @@ try:
     if attempt==29:raise RuntimeError('Worker readiness timeout')
     time.sleep(.5)
   with sqlite3.connect(state) as db:assert db.execute("SELECT SUM(total),COUNT(*) FROM exports WHERE user_id=? AND kind='export'",(fixture['id'],)).fetchone()==(2*1048576,2)
+  assert req(panel+'exports',{'userId':fixture['id'],'requestId':str(uuid.uuid4()),'protocol':'socks5','sizeMiB':1},cookie=cookie)[0]==409
+  reduced=value(limitpath,{'weeklyMiB':1},cookie)['quota'];assert reduced['remainingBytes']==0 and reduced['allocatedBytes']==2*1048576
+  assert value(limitpath,{'weeklyMiB':4},cookie)['quota']['remainingBytes']==2*1048576
+  assert value(limitpath,{'resetDefault':True},cookie)['quota']['weeklyBytes']==256*1024**3
+  assert '生成代理'.encode() in req(panel+'manage/proxies',cookie=cookie)[2]
   verify_preserved(meta)
   # The caller must never log this private payload; only aggregate results are printed.
   print(json.dumps({'ok':True,'phase':'ready_for_public_probe','private':{'proxies':profiles,'private_ca':P('/etc/x-ui/qinglian/ca.pem').read_text(),'api_base':base},'backup':str(stage)}))

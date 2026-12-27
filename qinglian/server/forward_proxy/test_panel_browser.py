@@ -14,7 +14,7 @@ with sync_playwright() as p:
  def route(r):
   url=urllib.parse.urlsplit(r.request.url);path=url.path
   if url.hostname!='panel.test':raise AssertionError('Unexpected external resource')
-  if path=='/xui/qinglian/manage/nodes':r.fulfill(status=200,body=render,content_type='text/html; charset=utf-8');return
+  if path=='/xui/qinglian/manage/proxies':r.fulfill(status=200,body=render,content_type='text/html; charset=utf-8');return
   if path=='/xui/qinglian/api-users':r.fulfill(status=200,json={'users':[{'id':user,'name':'Fixture Account','enabled':True,'historyConsent':True,'quota':{'cumulativeTotalBytes':0,'remainingBytes':268435456}}]});return
   if path=='/xui/qinglian/selection':r.fulfill(status=200,json={'nodes':[],'selectedId':0});return
   if path=='/xui/qinglian/acceleration':r.fulfill(status=200,json={'installed':False,'enabled':False,'running':False});return
@@ -35,7 +35,7 @@ with sync_playwright() as p:
   target=(assets/path.removeprefix('/assets/')).resolve()
   if path.startswith('/assets/') and assets in target.parents and target.is_file():r.fulfill(status=200,body=target.read_bytes(),content_type=mimetypes.guess_type(str(target))[0] or 'application/octet-stream')
   else:r.fulfill(status=404,body='fixture not found')
- page.route('**/*',route);page.goto('https://panel.test/xui/qinglian/manage/nodes')
+ page.route('**/*',route);page.goto('https://panel.test/xui/qinglian/manage/proxies')
  page.locator('#proxy-user').click();page.locator('.ant-select-dropdown').get_by_text('Fixture Account',exact=True).click()
  page.locator('#proxy-remark').fill('代理备注');page.locator('#proxy-create').click()
  page.wait_for_function('app.proxyError && !app.proxyBusy')
