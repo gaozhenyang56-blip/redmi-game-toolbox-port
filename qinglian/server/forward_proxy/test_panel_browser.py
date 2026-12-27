@@ -9,13 +9,15 @@ with sync_playwright() as p:
  if executable:options['executable_path']=executable
  browser=p.chromium.launch(**options)
  page=browser.new_page(viewport={'width':1280,'height':1050});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
- state={'posts':[],'allocated':0,'profile_reads':0,'protocol':'socks5','revoked':False,'failed_once':False}
+ state={'posts':[],'allocated':0,'profile_reads':0,'protocol':'socks5','revoked':False,'failed_once':False,'weeklyMiB':262144,'quota_posts':[]}
  def node():return {'id':ident,'userId':user,'userName':'Fixture Account','remark':'代理备注','protocol':state['protocol'],'kind':'export','totalBytes':1048576,'uploadBytes':100,'downloadBytes':200,'expiresAt':int(time.time())+300,'status':'revoked' if state['revoked'] else 'active'}
  def route(r):
   url=urllib.parse.urlsplit(r.request.url);path=url.path
   if url.hostname!='panel.test':raise AssertionError('Unexpected external resource')
-  if path=='/xui/qinglian/manage/proxies':r.fulfill(status=200,body=render,content_type='text/html; charset=utf-8');return
-  if path=='/xui/qinglian/api-users':r.fulfill(status=200,json={'users':[{'id':user,'name':'Fixture Account','enabled':True,'historyConsent':True,'quota':{'cumulativeTotalBytes':0,'remainingBytes':268435456}}]});return
+  if path in ('/xui/qinglian/manage/proxies','/xui/qinglian/manage/accounts'):r.fulfill(status=200,body=render,content_type='text/html; charset=utf-8');return
+  if path=='/xui/qinglian/api-users':r.fulfill(status=200,json={'users':[{'id':user,'name':'Fixture Account','enabled':True,'historyConsent':True,'quota':{'cumulativeTotalBytes':0,'allocatedBytes':1048576,'weeklyBytes':state['weeklyMiB']*1048576,'remainingBytes':max(0,state['weeklyMiB']-1)*1048576}}]});return
+  if path=='/xui/qinglian/api-users/'+user+'/export-quota':
+   body=r.request.post_data_json;state['quota_posts'].append(body);state['weeklyMiB']=262144 if body.get('resetDefault') else body['weeklyMiB'];r.fulfill(status=200,json={'quota':{'weeklyBytes':state['weeklyMiB']*1048576}});return
   if path=='/xui/qinglian/selection':r.fulfill(status=200,json={'nodes':[],'selectedId':0});return
   if path=='/xui/qinglian/acceleration':r.fulfill(status=200,json={'installed':False,'enabled':False,'running':False});return
   if path=='/xui/qinglian/exports':
@@ -57,6 +59,12 @@ with sync_playwright() as p:
  for width in (390,768):
   page.set_viewport_size({'width':width,'height':1000});page.wait_for_timeout(100)
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+2')
+ page.goto('https://panel.test/xui/qinglian/manage/accounts')
+ page.get_by_text('修改导出额度',exact=True).click();page.locator('#account-export-limit').fill('4096')
+ page.locator('.ant-modal:visible').get_by_role('button',name='保存额度').click()
+ page.wait_for_function('!app.quotaUser && !app.quotaBusy');assert state['quota_posts'][-1]=={'weeklyMiB':4096,'resetDefault':False}
+ page.get_by_text('修改导出额度',exact=True).click();page.get_by_role('button',name='恢复默认 256 GiB / 周').click();page.wait_for_function('!app.quotaUser && !app.quotaBusy')
+ assert state['weeklyMiB']==262144 and state['quota_posts'][-1]['resetDefault']
  assert not errors,errors
  browser.close()
 print('PASS: panel SOCKS5/HTTP generation, pending readiness, preserved idempotency after lost response, masked credentials, JSON download, revoke and mobile layout; synthetic fixtures only.')

@@ -133,7 +133,7 @@
   </a-card>
   <a-card v-if="section==='accounts'" title="用户 API · 每周独立节点额度" style="margin-bottom:16px">
    <p>全部账号累计用量：[[ size(totalAccountUsage()) ]]</p>
-   <p>每个用户每周可分配256GB（256×1024³字节），UTC周一00:00重置；每条导出节点创建后7天过期，额度耗尽提前停用。导出即预留额度，撤销或未使用不返还。支持VMess、VLESS、Trojan、Shadowsocks、HY2。</p>
+   <p>每个用户默认每周可分配256GiB，管理员可按账号修改周上限，UTC周一00:00重置；每条导出节点创建后7天过期，额度耗尽提前停用。导出即预留额度，撤销或未使用不返还。支持 SOCKS5、HTTP、VMess、VLESS、Trojan、Shadowsocks、HY2。</p>
    <p>账号支持自定义用户名密码及多设备登录；同一设备仅可注册一个账号（Android ID摘要）。用户须在App明确同意永久保存主连接和导出节点的连接域名与时间，才可使用。不会保存HTTPS路径、查询或内容；后台请求也会记录，不等同浏览器历史。主连接按账号独立统计，仍消耗面板指定节点配额；每周导出额度单独计算。</p>
    <a-alert v-if="apiError" type="error" :message="apiError" show-icon></a-alert>
    <a-form layout="vertical" class="ql-form"><a-row :gutter="16">
@@ -151,7 +151,7 @@
    </a-table>
 
 
-   <a-modal :visible="!!quotaUser" title="修改账号每周导出额度" :confirm-loading="quotaBusy" @ok="saveQuota(false)" @cancel="quotaUser=null">
+   <a-modal :visible="!!quotaUser" title="修改账号每周导出额度" ok-text="保存额度" cancel-text="取消" :confirm-loading="quotaBusy" @ok="saveQuota(false)" @cancel="quotaUser=null">
     <p v-if="quotaUser">账号：[[ quotaUser.name ]]；本周已分配：[[ size(quotaUser.quota.allocatedBytes) ]]</p>
     <label>每周额度 MiB <a-input-number id="account-export-limit" v-model="quotaMiB" :min="0" :max="1073741824" :precision="0" :disabled="quotaBusy" style="width:200px"></a-input-number></label>
     <p>1024 MiB = 1 GiB。设为 0 暂停新导出；设置持续用于以后每周。低于本周已分配量时，可再分配量显示为 0，已生成节点和真实用量不变。</p>

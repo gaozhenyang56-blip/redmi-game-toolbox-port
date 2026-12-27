@@ -3,8 +3,8 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'github'))
 from ssh_common import connection,remote_json
 from forward_probe import connect_proxy,get_https,ProxyFailure
-OLD_XUI='5e0c0078fab365a149e5a5f130696a50bb1af3c706b826e9d28148e759d94199'
-OLD_ENGINE='784e0d0ce954b3d34ad88a3566839fd0c7fd93e630b6a6c3e2f03775dca0edab'
+OLD_XUI='cbac05bd785c15fc84699ec938fdcf70c04f954b560bca07a357a0c127490a23'
+OLD_ENGINE='218541c4be35992f33383382787cefc21ab070071a2bd84a86565ea9244b2848'
 binary=Path(os.environ['QINGLIAN_SERVER_BINARY']);engine=Path(__file__).resolve().parents[1]/'export_engine.py';script=Path(__file__).with_name('remote_ops.py').read_text()
 with connection() as client:
  stage=remote_json(client,"import tempfile,json,os;os.umask(0o077);print(json.dumps({'stage':tempfile.mkdtemp(prefix='qinglian-forward-proxies-',dir='/root')}))")['stage']
