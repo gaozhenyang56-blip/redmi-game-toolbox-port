@@ -1,3 +1,9 @@
+# 账号周导出额度管理与独立代理侧栏已部署
+
+生产4eebc3d，公开30dc22e；完整52053304910成功。账号页 /xui/qinglian/manage/accounts 新增“修改导出额度”：按账号设置每周上限（MiB），0暂停新导出，恢复默认256GiB；跨周保留。降低至已分配量以下时剩余显示0，不改已有节点、实际用量、主连接或访客预算。新增独立额度表与管理员变更审计，HTTPS同源owner权限，App令牌不能修改；导出分配与额度修改沿用同一锁，事务保存设置和审计。
+
+生成代理已移到 /xui/qinglian/manage/proxies ，同时加入 x-ui 左侧栏及轻连页面导航；节点列表“查看/导出”跳转独立页。完整Go race、七协议原生验证、真实Chromium额度编辑/恢复默认和代理流程通过。线上临时账号验证2MiB上限、超额拒绝、降低到1MiB仍保留2MiB已分配与原节点、提高额度及恢复默认；测试账号/节点/额度和审计记录已清理。原账号、非递减计数、入站及各网站/API入口保持；root私有备份 /root/qinglian-forward-proxies-mxo7os_x。公开源码已同步，不含生产SSH或部署辅助。下一次部署先只读刷新精确二进制/引擎摘要守卫。
+
 # 面板 SOCKS5 / HTTP 代理生成已部署
 
 入口 https://gaozy.tech/xui/qinglian/manage/nodes ，新增“生成代理 / 独立节点”：选择已启用、已完成告知的账号、七种协议之一、额度 MiB 与备注，生成后查看认证字段、复制链接或下载 JSON。SOCKS5 强制用户名/密码且只支持 TCP；HTTP 强制认证、支持 HTTPS CONNECT；这两种代理连接本身不加密，不经普通 CDN。原 VMess/VLESS/Trojan/Shadowsocks/HY2、256GiB/周分配、7天有效期、撤销不返还、容量、真实统计与告知边界保留。未改 App 主连接支持或客户端版本。
